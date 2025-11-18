@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Noi Due ❤️</title>
+    
+    <!-- 1. Carichiamo Tailwind CSS per lo stile -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- 2. Carichiamo React e ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    
+    <!-- 3. Carichiamo Babel per tradurre il codice React nel browser -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <!-- 4. Carichiamo le Icone Lucide (versione standalone) -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Configurazione Tailwind personalizzata -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-pink-50">
+    <!-- Qui verrà montata l'applicazione React -->
+    <div id="root"></div>
+
+    <!-- Script per gestire gli errori globali e mostrarli a schermo invece che lasciare tutto bianco -->
+    <script>
+        window.onerror = function(message, source, lineno, colno, error) {
+            document.body.innerHTML = `
+                <div style="color: red; padding: 20px; font-family: sans-serif;">
+                    <h1>⚠️ Errore nel caricamento</h1>
+                    <p>Si è verificato un errore che ha impedito l'avvio dell'app:</p>
+                    <pre style="background: #eee; padding: 10px; border-radius: 5px;">${message}</pre>
+                    <p>Controlla la console del browser (F12) per i dettagli.</p>
+                </div>
+            `;
+        };
+    </script>
+
+    <!-- IL TUO CODICE REACT -->
+    <script type="text/babel">
+        // Estraiamo gli Hook di React
+        const { useState, useEffect, useRef } = React;
+
+        // --- COMPONENTE ICONA ---
+        // Creiamo un componente helper per usare le icone Lucide in versione standalone
+        const Icon = ({ name, size = 24, className = "", ...props }) => {
+            const lucideIcon = lucide.icons[name];
+            if (!lucideIcon) return null;
+            
+            // Convertiamo l'SVG string in elementi React
+            // Nota: In un ambiente di produzione reale si userebbe lucide-react, 
+            // ma per questo file HTML singolo usiamo un approccio semplificato con SVG diretto
+            
+            // Per semplicità in questo ambiente standalone, mappiamo manualmente le icone usate
+            // o usiamo un approccio SVG inline. Qui sotto uso un trucco per rendere le icone
+            // disponibili come componenti React usando dangerouslySetInnerHTML per la versione JS pura
+            
+            // UPDATE: Per massima compatibilità in file singolo, usiamo i path SVG diretti 
+            // o la libreria lucide globale.
+            
+            // Approccio più sicuro per React Standalone:
+            return React.createElement('i', {
+                'data-lucide': name.toLowerCase(), // nome icona minuscolo
+                className: className,
+                style: { width: size, height: size, display: 'inline-block' },
+                ...props
+            });
+        };
+
+        // Per far funzionare le icone con lucide.createIcons() dopo il render
+        const useLucideIcons = () => {
+            useEffect(() => {
+                lucide.createIcons();
+            });
+        };
+
+        // --- DATI ---
+        const APP_DATA = {
+            coupleName: "Noi Due ❤️",
+            anniversaryDate: "2025-05-25", 
+            reasons: [
+                "Il tuo sorriso illumina la stanza",
+                "Mi fai sentire speciale ogni giorno",
+                "Il modo in cui ridi",
+                "Sei la mia migliore amica",
+                "I tuoi abbracci sono casa",
+                "Perché mi supporti sempre"
+            ],
+            photos: [
+                { id: 1, url: "foto1.jpeg", caption: "Facce buffe 🤪" },
+                { id: 2, url: "foto2.jpeg", caption: "Il posto più sicuro ❤️" },
+                { id: 3, url: "foto3.jpeg", caption: "Semplicemente noi" },
+                { id: 4, url: "foto4.jpeg", caption: "Pronti per uscire ✨" },
+                { id: 5, url: "foto5.jpeg", caption: "Selfie vicini vicini 🤳" },
+            ],
+            playlist: [
+                { title: "La nostra canzone", artist: "Love Playlist", url: "song1.mp3" },
+                { title: "Altro brano", artist: "Love Playlist", url: "./song2.mp3" }
+            ]
+        };
+
+        function App() {
+            const [activeTab, setActiveTab] = useState('home');
+            const [daysTogether, setDaysTogether] = useState(0);
+            const [randomReason, setRandomReason] = useState(null);
+            const [modalImage, setModalImage] = useState(null);
+            const [isPlaying, setIsPlaying] = useState(false);
+            const [currentSongIndex, setCurrentSongIndex] = useState(0);
+            const audioRef = useRef(null);
+
+            // Attiva le icone dopo ogni render
+            useLucideIcons();
+
+            useEffect(() => {
+                const start = new Date(APP_DATA.anniversaryDate);
+                const now = new Date();
+                const diffTime = Math.abs(now - start);
+                const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)); 
+                setDaysTogether(diffDays);
+            }, []);
+
+            useEffect(() => {
+                if (audioRef.current) {
+                    if (isPlaying) {
+                        audioRef.current.play().catch(e => console.log("Autoplay bloccato"));
+                    } else {
+                        audioRef.current.pause();
+                    }
+                }
+            }, [isPlaying, currentSongIndex]);
+
+            const togglePlay = () => setIsPlaying(!isPlaying);
+            const nextSong = () => setCurrentSongIndex((prev) => (prev + 1) % APP_DATA.playlist.length);
+            const handleSongEnd = () => nextSong();
+            
+            const showRandomReason = () => {
+                const randomIndex = Math.floor(Math.random() * APP_DATA.reasons.length);
+                setRandomReason(APP_DATA.reasons[randomIndex]);
+            };
+
+            const handleImageError = (e) => {
+                e.target.src = "https://placehold.co/600x800/fce7f3/db2777?text=Foto+Mancante";
+                e.target.onerror = null;
+            };
+
+            const currentSong = APP_DATA.playlist[currentSongIndex];
+
+            return (
+                <div className="min-h-screen bg-pink-50 text-slate-800 font-sans pb-24 selection:bg-pink-200">
+                    <audio ref={audioRef} src={currentSong.url} onEnded={handleSongEnd} />
+
+                    {/* Header */}
+                    <header className="bg-white/80 backdrop-blur-md sticky top-0 z-10 shadow-sm border-b border-pink-100">
+                        <div className="max-w-md mx-auto px-6 py-4 flex justify-between items-center">
+                            <h1 className="text-2xl font-bold text-pink-500 tracking-tight">{APP_DATA.coupleName}</h1>
+                            {/* Icona Heart */}
+                            <Icon name="Heart" className="text-pink-400 fill-pink-400 animate-pulse" />
+                        </div>
+                    </header>
+
+                    <main className="max-w-md mx-auto p-6">
+                        {/* HOME TAB */}
+                        {activeTab === 'home' && (
+                            <div className="space-y-6 animate-fade-in">
+                                <div className="bg-white rounded-3xl p-8 shadow-lg shadow-pink-100/50 text-center border border-pink-50 relative overflow-hidden group hover:shadow-pink-200 transition-all">
+                                    <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-pink-200 via-pink-400 to-pink-200"></div>
+                                    <p className="text-gray-400 text-xs uppercase tracking-[0.2em] font-bold mb-2">Insieme da</p>
+                                    <h2 className="text-6xl font-bold text-transparent bg-clip-text bg-gradient-to-br from-pink-400 to-pink-600 mb-2">{daysTogether}</h2>
+                                    <p className="text-pink-300 font-medium">giorni di felicità</p>
+                                </div>
+
+                                <div className="bg-white rounded-3xl p-6 shadow-lg shadow-pink-100/50 border border-pink-50">
+                                    <h3 className="text-xl font-semibold text-gray-700 mb-4 flex items-center gap-2">
+                                        <Icon name="Star" className="text-yellow-400 fill-yellow-400" size={20} />
+                                        Perché ti amo?
+                                    </h3>
+                                    
+                                    <div className="min-h-[8rem] flex items-center justify-center bg-pink-50/50 rounded-2xl mb-4 p-6 border border-pink-100/50 relative">
+                                        <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 opacity-20">
+                                             <Icon name="Heart" size={96} className="text-pink-200 fill-pink-100" />
+                                        </div>
+                                        <p className="text-center text-lg font-medium text-pink-600 italic leading-relaxed z-10">
+                                            "{randomReason || "Premi il cuore per scoprire un motivo..."}"
+                                        </p>
+                                    </div>
+
+                                    <button 
+                                        onClick={showRandomReason}
+                                        className="w-full bg-gradient-to-r from-pink-400 to-pink-500 hover:from-pink-500 hover:to-pink-600 active:scale-95 transition-all text-white font-bold py-3 px-4 rounded-xl shadow-md shadow-pink-200 flex justify-center items-center gap-2"
+                                    >
+                                        <Icon name="Heart" size={20} className="fill-white" />
+                                        Nuovo motivo
+                                    </button>
+                                </div>
+
+                                {/* Player */}
+                                <div className="bg-white rounded-3xl p-6 shadow-lg shadow-pink-100/50 border border-pink-50 flex items-center gap-4 relative overflow-hidden">
+                                    {isPlaying && <div className="absolute inset-0 bg-pink-50/50 z-0 animate-pulse"></div>}
+                                    
+                                    <div className={`w-14 h-14 rounded-full flex items-center justify-center text-white z-10 shadow-md transition-all duration-500 ${isPlaying ? 'bg-pink-500 rotate-180' : 'bg-pink-300'}`}>
+                                        <Icon name="Music" size={24} className={isPlaying ? 'animate-spin-slow' : ''} />
+                                    </div>
+                                    
+                                    <div className="flex-1 z-10 overflow-hidden">
+                                        <p className="font-bold text-gray-800 text-sm truncate">{currentSong.title}</p>
+                                        <p className="text-pink-400 text-xs truncate">{currentSong.artist}</p>
+                                        <div className="w-full bg-gray-100 h-1 rounded-full mt-2 overflow-hidden">
+                                            <div className={`h-full bg-pink-400 rounded-full ${isPlaying ? 'w-full animate-[width_10s_linear_infinite]' : 'w-0'}`}></div>
+                                        </div>
+                                    </div>
+
+                                    <div className="flex items-center gap-2 z-10">
+                                        <button onClick={togglePlay} className="w-10 h-10 bg-pink-100 hover:bg-pink-200 text-pink-600 rounded-full flex items-center justify-center transition-colors">
+                                            {isPlaying ? <Icon name="Pause" size={20} fill="currentColor" /> : <Icon name="Play" size={20} fill="currentColor" className="ml-1" />}
+                                        </button>
+                                        <button onClick={nextSong} className="w-8 h-8 text-pink-300 hover:text-pink-500 transition-colors">
+                                            <Icon name="SkipForward" size={20} />
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* GALLERY TAB */}
+                        {activeTab === 'gallery' && (
+                            <div className="animate-fade-in">
+                                <div className="columns-2 gap-4 space-y-4 pb-20">
+                                    {APP_DATA.photos.map((photo) => (
+                                        <div key={photo.id} onClick={() => setModalImage(photo)} className="break-inside-avoid bg-white rounded-2xl overflow-hidden shadow-md shadow-pink-100 border border-pink-50 cursor-pointer hover:scale-[1.02] transition-transform relative group">
+                                            <img src={photo.url} alt={photo.caption} onError={handleImageError} className="w-full h-auto object-cover" />
+                                            <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-3">
+                                                <p className="text-white text-xs font-medium truncate">{photo.caption}</p>
+                                            </div>
+                                        </div>
+                                    ))}
+                                    <div className="break-inside-avoid aspect-square bg-pink-50 rounded-2xl border-2 border-dashed border-pink-200 flex flex-col items-center justify-center text-pink-300 p-4 text-center">
+                                        <Icon name="Camera" size={32} className="mb-2 opacity-50" />
+                                        <span className="text-xs font-medium">Più ricordi presto...</span>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* LETTER TAB */}
+                        {activeTab === 'letter' && (
+                            <div className="animate-fade-in">
+                                <div className="bg-white rounded-3xl p-8 shadow-lg shadow-pink-100/50 border border-pink-50 relative overflow-hidden">
+                                    <div className="absolute inset-0 opacity-[0.03] pointer-events-none" style={{ backgroundImage: 'linear-gradient(#db2777 1px, transparent 1px)', backgroundSize: '100% 2rem', marginTop: '2rem' }}></div>
+                                    <div className="relative z-10">
+                                        <div className="flex justify-between items-start mb-6">
+                                            <h2 className="text-3xl font-handwriting text-pink-500 font-bold">Amore mio,</h2>
+                                            <Icon name="Heart" size={20} className="text-pink-300" />
+                                        </div>
+                                        <div className="prose prose-pink prose-p:text-gray-600 prose-p:font-light">
+                                            <p>Ho voluto raccogliere qui i nostri momenti più belli.</p>
+                                            <p>Volevo creare questo piccolo spazio digitale solo per noi. Per ricordarti quanto sei speciale e quanto rendi la mia vita più luminosa.</p>
+                                            <p>Ti amo tantissimo.</p>
+                                        </div>
+                                        <div className="mt-8 flex justify-end">
+                                            <div className="text-right">
+                                                <p className="font-handwriting text-xl text-gray-800">Con tutto il cuore,</p>
+                                                <p className="text-sm text-pink-400 font-medium mt-1">SimonePontillo</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+                    </main>
+
+                    {/* MODAL */}
+                    {modalImage && (
+                        <div className="fixed inset-0 z-50 bg-white/90 backdrop-blur-md flex items-center justify-center p-4" onClick={() => setModalImage(null)}>
+                            <div className="w-full max-w-md relative animate-scale-in" onClick={e => e.stopPropagation()}>
+                                <button onClick={() => setModalImage(null)} className="absolute -top-12 right-0 text-gray-500 hover:text-pink-500 transition-colors p-2">
+                                    <Icon name="X" size={32} />
+                                </button>
+                                <div className="bg-white p-3 rounded-3xl shadow-2xl shadow-pink-200/50 transform rotate-1">
+                                    <img src={modalImage.url} onError={handleImageError} alt="Full size" className="w-full rounded-2xl max-h-[70vh] object-cover" />
+                                    <div className="pt-4 pb-2 px-2 text-center">
+                                        <p className="font-handwriting text-2xl text-gray-800">{modalImage.caption}</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* NAVBAR */}
+                    <nav className="fixed bottom-6 left-6 right-6 bg-white/80 backdrop-blur-xl rounded-2xl shadow-xl shadow-pink-200/40 border border-white/50 py-4 px-8 flex justify-between items-center max-w-md mx-auto z-40">
+                        <button onClick={() => setActiveTab('home')} className={`relative flex flex-col items-center gap-1 transition-all duration-300 ${activeTab === 'home' ? 'text-pink-500 -translate-y-1' : 'text-gray-400 hover:text-pink-300'}`}>
+                            <Icon name="Calendar" size={24} strokeWidth={activeTab === 'home' ? 2.5 : 2} className={activeTab === 'home' ? 'fill-pink-100' : ''} />
+                            <span className="text-[10px] font-bold tracking-wide">Noi</span>
+                            {activeTab === 'home' && <span className="absolute -bottom-2 w-1 h-1 bg-pink-500 rounded-full"></span>}
+                        </button>
+
+                        <button onClick={() => setActiveTab('gallery')} className={`relative flex flex-col items-center gap-1 transition-all duration-300 ${activeTab === 'gallery' ? 'text-pink-500 -translate-y-1' : 'text-gray-400 hover:text-pink-300'}`}>
+                            <Icon name="Image" size={24} strokeWidth={activeTab === 'gallery' ? 2.5 : 2} className={activeTab === 'gallery' ? 'fill-pink-100' : ''} />
+                            <span className="text-[10px] font-bold tracking-wide">Foto</span>
+                            {activeTab === 'gallery' && <span className="absolute -bottom-2 w-1 h-1 bg-pink-500 rounded-full"></span>}
+                        </button>
+
+                        <button onClick={() => setActiveTab('letter')} className={`relative flex flex-col items-center gap-1 transition-all duration-300 ${activeTab === 'letter' ? 'text-pink-500 -translate-y-1' : 'text-gray-400 hover:text-pink-300'}`}>
+                            <Icon name="Send" size={24} strokeWidth={activeTab === 'letter' ? 2.5 : 2} className={activeTab === 'letter' ? 'fill-pink-100' : ''} />
+                            <span className="text-[10px] font-bold tracking-wide">Dedica</span>
+                            {activeTab === 'letter' && <span className="absolute -bottom-2 w-1 h-1 bg-pink-500 rounded-full"></span>}
+                        </button>
+                    </nav>
+
+                    {/* STILI CSS ANIMAZIONI */}
+                    <style>{`
+                        @import url('https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&display=swap');
+                        .font-handwriting { font-family: 'Dancing Script', cursive; }
+                        
+                        @keyframes fade-in {
+                            from { opacity: 0; transform: translateY(10px); }
+                            to { opacity: 1; transform: translateY(0); }
+                        }
+                        .animate-fade-in {
+                            animation: fade-in 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+                        }
+                        @keyframes scale-in {
+                            from { opacity: 0; transform: scale(0.95); }
+                            to { opacity: 1; transform: scale(1); }
+                        }
+                        .animate-scale-in {
+                            animation: scale-in 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+                        }
+                        @keyframes spin-slow {
+                            from { transform: rotate(0deg); }
+                            to { transform: rotate(360deg); }
+                        }
+                        .animate-spin-slow {
+                            animation: spin-slow 3s linear infinite;
+                        }
+                    `}</style>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
